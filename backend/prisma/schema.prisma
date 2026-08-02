@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Patient {
+   id           Int            @id @default(autoincrement())
+   name         String
+   phone        String
+   email        String         @unique
+   cnic         String
+   gender       String
+   address      String
+   password     String
+   createdAt    DateTime       @default(now())
+   updatedAt    DateTime       @updatedAt
+   consultations consultation[] @relation("PatientToConsultation")
+
+   @@map("Patient")
+}
+
+model Doctor {
+   id             Int             @id @default(autoincrement())
+   name           String
+   phone          String
+   email          String          @unique
+   cnic           String
+   gender         String
+   qualification  String
+   specialization String
+   experience     String
+   licenseNo      String
+   hospital       String
+   password       String
+   createdAt      DateTime        @default(now())
+   updatedAt      DateTime        @updatedAt  
+   consultations  consultation[]  @relation("DoctorToConsultation")
+   doctor_timings doctor_timings[]
+
+   @@map("Doctor")
+}
+
+model consultation {
+   id        Int      @id @default(autoincrement())
+   patientId Int 
+   doctorId  Int 
+   createdAt DateTime @default(now())
+   patient   Patient  @relation("PatientToConsultation", fields: [patientId], references: [id])
+   doctor    Doctor   @relation("DoctorToConsultation", fields: [doctorId], references: [id])
+}
+
+model doctor_timings {
+   id        Int      @id @default(autoincrement())
+   doctorId  Int
+   days      String[]  
+   startTime String
+   endTime   String
+   createdAt DateTime @default(now())
+   doctor    Doctor   @relation(fields: [doctorId], references: [id])
+}
+
+
+   

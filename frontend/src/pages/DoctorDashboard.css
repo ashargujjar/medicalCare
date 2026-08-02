@@ -1,0 +1,287 @@
+/* ============================================
+   Doctor Dashboard Styles
+   ============================================ */
+
+.doctor-dashboard-container {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-secondary);
+}
+
+/* Sidebar Custom Overlay */
+.doc-avatar-bg {
+  background: linear-gradient(135deg, var(--color-secondary), var(--color-warm)) !important;
+  color: #fff !important;
+}
+
+/* Queue overview styling */
+.overview-stats {
+  margin-top: var(--space-4);
+}
+
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.queue-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+  transition: all var(--transition-base);
+  gap: var(--space-4);
+}
+
+.queue-list-item:hover {
+  background-color: var(--color-bg-card-hover);
+  border-color: var(--color-border-hover);
+}
+
+.queue-list-item.selected {
+  background: var(--color-primary-dim);
+  border-color: var(--color-primary);
+}
+
+.patient-main-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 220px;
+}
+
+.avatar-small {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-primary-dim);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.avatar-large {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--color-secondary-dim);
+  color: var(--color-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.4rem;
+  border: 2px solid var(--color-border);
+}
+
+.patient-complaint-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.patient-ai-specialty {
+  min-width: 180px;
+}
+
+/* Patient Case View page details */
+.patient-case-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-6) var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.patient-case-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.case-view-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.section-card {
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.bg-ai-gradient {
+  background: linear-gradient(135deg, var(--color-primary-dim) 0%, var(--color-secondary-dim) 100%) !important;
+  border-color: var(--color-border-hover) !important;
+}
+
+.recommended-questions-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.recommended-questions-list li {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-secondary);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  color: var(--color-text-primary);
+}
+
+.grid-2-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6);
+}
+
+.reports-vertical-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Timeline flow styles */
+.timeline-trail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  position: relative;
+  padding-left: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.timeline-trail::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.timeline-node {
+  position: relative;
+}
+
+.timeline-node-dot {
+  position: absolute;
+  left: -23px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  box-shadow: 0 0 10px var(--color-primary-glow);
+}
+
+.timeline-node-content {
+  background: var(--color-bg-card);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.prescription-text {
+  color: var(--color-accent);
+  margin-top: var(--space-2);
+  font-weight: 500;
+}
+
+/* Right hand sticky container */
+.sticky-card {
+  position: sticky;
+  top: 100px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+/* Prescribed Medicines display lists */
+.prescription-previews-list {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3);
+  background-color: var(--color-bg-card);
+}
+
+.prescription-previews-list ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.prescribed-med-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-dim);
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  border: 1px solid var(--color-border);
+}
+
+.remove-med-btn {
+  background: none;
+  border: none;
+  color: var(--color-warm);
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* Responsive Dashboard panels */
+@media (max-width: 1200px) {
+  .case-view-grid {
+    grid-template-columns: 1fr;
+  }
+  .sticky-card {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  .grid-2-columns {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  .patient-case-header {
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+  .queue-list-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .patient-ai-specialty, .patient-main-info {
+    min-width: 100%;
+  }
+}

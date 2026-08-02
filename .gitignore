@@ -1,0 +1,54 @@
+# Project Dependency Directories
+frontend/node_modules/
+backend/node_modules/
+python/node_modules/
+
+# Python Virtual Environments & Cache
+python/venv/
+python/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment & Secret files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# System files & logs
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE & Editors
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Build & distributable directories
+dist/
+build/
+out/
+.next/
+.nuxt/
+.cache/
+.parcel-cache/
+
+frontend/node_modules
+backend/node_modules
+
+
+.env
+*.log
+.DS_Store
+.idea
+.vscode
+    
