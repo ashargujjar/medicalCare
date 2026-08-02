@@ -239,7 +239,7 @@ const DoctorDashboard = ({ navigate }) => {
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   // Tabs inside patient case details view
-  const [caseActiveTab, setCaseActiveTab] = useState('summary'); // 'summary' | 'history' | 'reports' | 'chat'
+  const [caseActiveTab, setCaseActiveTab] = useState('summary'); // 'summary' | 'notebook' | 'history' | 'reports' | 'chat'
 
   // Custom AI Patient Context Chatbot states
   const [patientChatMessages, setPatientChatMessages] = useState({});
@@ -534,7 +534,7 @@ const DoctorDashboard = ({ navigate }) => {
                     </div>
                   </div>
 
-                  <div className="case-view-grid">
+                  <div className="case-view-grid" style={{ gridTemplateColumns: '2.1fr 1fr' }}>
                     {/* Left Column: Intake details & reports */}
                     <div className="left-column">
 
@@ -546,7 +546,15 @@ const DoctorDashboard = ({ navigate }) => {
                           onClick={() => setCaseActiveTab('summary')}
                           style={caseActiveTab === 'summary' ? { backgroundColor: 'var(--color-primary)', color: '#fff', borderColor: 'var(--color-primary)' } : {}}
                         >
-                          📝 Symptoms & AI Summary
+                          📝 Symptoms
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setCaseActiveTab('notebook')}
+                          style={caseActiveTab === 'notebook' ? { backgroundColor: 'var(--color-accent)', color: '#050d1a', borderColor: 'var(--color-accent)' } : {}}
+                        >
+                          📖 Clinical Notebook (Final Report)
                         </button>
                         <button
                           type="button"
@@ -574,27 +582,64 @@ const DoctorDashboard = ({ navigate }) => {
                         </button>
                       </div>
 
+                      {caseActiveTab === 'notebook' && (
+                        <div className="glass-card section-card" style={{ padding: 'var(--space-6)', minHeight: '600px', display: 'flex', flexDirection: 'column' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
+                            <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
+                              📖 Clinical Report Notebook
+                            </h3>
+                            <span className="badge badge-accent">AI Generated</span>
+                          </div>
+                          <div className="divider" style={{ margin: '0 0 var(--space-4) 0' }}></div>
+                          
+                          {/* Notebook paper style layout */}
+                          <div style={{
+                            flex: 1,
+                            backgroundColor: '#faf8f5',
+                            borderLeft: '4px solid #dcd7cd',
+                            boxShadow: 'inset 0 0 10px rgba(0,0,0,0.05)',
+                            padding: 'var(--space-6)',
+                            color: '#2d2b2a',
+                            fontFamily: '"Georgia", serif',
+                            lineHeight: '1.8',
+                            fontSize: '1.05rem',
+                            borderRadius: '4px',
+                            whiteSpace: 'pre-line',
+                            overflowY: 'auto'
+                          }}>
+                            {/* Uses the generated report text. Fallback mock layout if database is not connected */}
+                            {selectedPatient.aiSummary.fullReport || 
+`PATIENT CLINICAL SUMMARY & ADVICE REPORT
+
+Patient Name: ${selectedPatient.name}
+Age: ${selectedPatient.age} | Gender: ${selectedPatient.gender}
+Date of Analysis: July 26, 2026
+
+PRIMARY REPORT SUMMARY:
+${selectedPatient.aiSummary.summary}
+
+KEY DIAGNOSTIC FINDINGS:
+${selectedPatient.aiSummary.keyFindings}
+
+CLINICAL RECOMMENDATIONS & PROTOCOLS:
+1. Referral: Recommended consult with ${selectedPatient.aiSummary.suggestedSpecialty}.
+2. Immediate actions: Investigate chief complaint of "${selectedPatient.symptoms.chiefComplaint}" with a physical examination. Check active medications list: ${selectedPatient.medications.map(m => m.name).join(', ') || 'None'}.
+3. Address pre-existing conditions: Hypertension (${selectedPatient.medicalHistory.hypertension ? 'Yes' : 'No'}), Asthma (${selectedPatient.medicalHistory.asthma ? 'Yes' : 'No'}), Heart Disease (${selectedPatient.medicalHistory.heartDisease ? 'Yes' : 'No'}).
+
+SUGGESTED DISCOVERY QUESTIONS FOR DOCTOR:
+${selectedPatient.aiSummary.recommendedQuestions.map((q, idx) => `${idx + 1}. ${q}`).join('\n')}
+
+---
+[End of AI Junior & Senior Clinical Evaluation]`}
+                          </div>
+                        </div>
+                      )}
+
                       {caseActiveTab === 'summary' && (
                         <>
-                          {/* AI Case Summary & Triage */}
-                          <div className="glass-card section-card bg-ai-gradient">
-                            <div className="card-badge bg-primary">🤖</div>
-                            <h3>AI Case Summary</h3>
-                            <p className="lead-text" style={{ marginTop: 'var(--space-2)' }}>{selectedPatient.aiSummary.summary}</p>
-                            <div className="divider"></div>
-                            <p><strong>AI Key Findings:</strong> {selectedPatient.aiSummary.keyFindings}</p>
-
-                            <h4 style={{ marginTop: 'var(--space-4)', marginBottom: 'var(--space-2)' }}>Suggested Clinical Clarification Questions:</h4>
-                            <ul className="recommended-questions-list">
-                              {selectedPatient.aiSummary.recommendedQuestions.map((q, idx) => (
-                                <li key={idx}>❓ {q}</li>
-                              ))}
-                            </ul>
-                          </div>
-
                           {/* Section: Symptoms details */}
                           <div className="glass-card section-card">
-                            <h3>Symptoms Description</h3>
+                            <h3>Symptoms Description (Patient Intake Form)</h3>
                             <div className="divider"></div>
                             <p><strong>Chief Complaint:</strong> {selectedPatient.symptoms.chiefComplaint}</p>
                             <p><strong>Duration:</strong> {selectedPatient.symptoms.duration} · <strong>Severity:</strong> {selectedPatient.symptoms.severity}</p>
@@ -718,8 +763,28 @@ const DoctorDashboard = ({ navigate }) => {
 
                           <div className="chat-messages-area" style={{ flex: 1, overflowY: 'auto', padding: 'var(--space-2)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
                             {currentChatHistory.map((msg) => (
-                              <div key={msg.id} className={`chat-message-bubble ${msg.sender === 'user' ? 'message-user' : 'message-ai'}`} style={{ alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start', background: msg.sender === 'user' ? 'var(--color-primary)' : 'var(--color-bg-secondary)', color: msg.sender === 'user' ? '#fff' : 'var(--color-text-primary)', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-md)', maxWidth: '80%' }}>
-                                <div className="message-text">{msg.text}</div>
+                              <div 
+                                key={msg.id} 
+                                className={`chat-message-bubble ${msg.sender === 'user' ? 'message-user' : 'message-ai'}`} 
+                                style={{ 
+                                  alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start', 
+                                  background: msg.sender === 'user' ? 'var(--color-primary)' : '#1e293b', 
+                                  color: '#ffffff', 
+                                  padding: 'var(--space-3) var(--space-4)', 
+                                  borderRadius: 'var(--radius-lg)', 
+                                  maxWidth: '85%',
+                                  boxShadow: '0 2px 5px rgba(0,0,0,0.1)',
+                                  border: msg.sender === 'user' ? 'none' : '1px solid #334155',
+                                  fontSize: '0.98rem',
+                                  lineHeight: '1.6'
+                                }}
+                              >
+                                <div className="message-text">
+                                  <strong style={{ color: msg.sender === 'user' ? '#ffffff' : '#38bdf8', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                                    {msg.sender === 'user' ? 'You' : 'AI Assistant'}
+                                  </strong>
+                                  <div style={{ marginTop: '4px', fontWeight: '500' }}>{msg.text}</div>
+                                </div>
                               </div>
                             ))}
                             {patientChatTyping && (
