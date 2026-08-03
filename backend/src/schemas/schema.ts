@@ -62,6 +62,22 @@ export interface IConsultation {
   updatedAt?: Date;
 }
 
+
+// doctor's prescribtion
+export type Prescription = {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+}
+
+
+const PrescriptionItemSchema = new Schema<Prescription>({
+  name: { type: String, required: true },
+  dosage: { type: String, required: true },
+  frequency: { type: String, required: true },
+  duration: { type: String, required: true }
+});
 // Medication Schema
 const MedicationSchema = new Schema<IMedication>({
   name: { type: String, required: true },
@@ -129,9 +145,52 @@ const ConsultationSchema = new Schema<IConsultation>(
     }
   },
   {
-    timestamps: true // Auto-manages createdAt and updatedAt
+    timestamps: true
   }
 );
 
+const prescriptionSchema = new Schema({
+  consultationId: {
+    type: String,
+    required: true,
+    ref: "Consultation"
+  },
+  doctorId: {
+    type: Number,
+    required: true,
+  },
+  consultationNotes: {
+    type: String,
+    required: true
+  },
+  diagnosis: {
+    type: String,
+    required: true
+  },
+  testRequired: {
+    type: [String],
+    default: []
+  },
+  prescription: {
+    type: [PrescriptionItemSchema],
+    required: true
+  },
+});
+
+const reportSchema = new Schema({
+  consultationId: {
+    type: String,
+    required: true,
+    ref: "Consultation"
+  },
+  report: {
+    type: String,
+    required: true
+  }
+})
+
+
+export const PreCheckReport = mongoose.model("PreCheckReport", reportSchema);
+export const Prescription = mongoose.model("Prescription", prescriptionSchema);
 export const Consultation = mongoose.model<IConsultation>("Consultation", ConsultationSchema);
 export default Consultation;

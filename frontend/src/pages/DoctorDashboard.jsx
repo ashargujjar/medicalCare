@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
 import AiChat from '../components/AiChat';
 import './DoctorDashboard.css';
 
@@ -604,11 +605,11 @@ const DoctorDashboard = ({ navigate }) => {
                             lineHeight: '1.8',
                             fontSize: '1.05rem',
                             borderRadius: '4px',
-                            whiteSpace: 'pre-line',
                             overflowY: 'auto'
                           }}>
                             {/* Uses the generated report text. Fallback mock layout if database is not connected */}
-                            {selectedPatient.aiSummary.fullReport || 
+                            <ReactMarkdown>
+                              {selectedPatient.aiSummary.fullReport || 
 `PATIENT CLINICAL SUMMARY & ADVICE REPORT
 
 Patient Name: ${selectedPatient.name}
@@ -631,6 +632,7 @@ ${selectedPatient.aiSummary.recommendedQuestions.map((q, idx) => `${idx + 1}. ${
 
 ---
 [End of AI Junior & Senior Clinical Evaluation]`}
+                            </ReactMarkdown>
                           </div>
                         </div>
                       )}
