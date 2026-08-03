@@ -19,7 +19,7 @@ from donload import (
 deepSeekLLM = LLM(
     model="deepseek/deepseek-chat",
     base_url="https://api.deepseek.com/v1",
-    api_key="...."
+    api_key=os.environ.get("DEEPSEEK_API_KEY")
 )
 
 web_search_tool = SerperDevTool()
