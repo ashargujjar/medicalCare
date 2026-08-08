@@ -140,7 +140,7 @@ const ConsultationSchema = new Schema<IConsultation>(
     additionalNotes: { type: String },
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      enum: ["pending", "booked", "approved", "rejected", "completed"],
       default: "pending"
     }
   },

@@ -9,10 +9,14 @@
     "dev": "ts-node-dev --respawn --transpile-only src/app.ts"
   },
   "dependencies": {
+    "@langchain/community": "^1.1.29",
+    "@langchain/core": "^1.2.5",
+    "@langchain/openai": "^1.5.6",
     "@prisma/adapter-pg": "^7.9.1",
     "@prisma/client": "^7.9.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^5.81.3",
+    "chromadb": "^3.5.0",
     "cloudinary": "^2.10.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -20,6 +24,7 @@
     "express": "^4.22.2",
     "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
+    "langchain": "^1.5.5",
     "mongoose": "^9.8.0",
     "morgan": "^1.11.0",
     "multer": "^2.2.0",

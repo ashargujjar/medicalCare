@@ -84,8 +84,9 @@ export const saveConsultation = async (req: AuthenticatedRequest, res: Response,
         if (!save) {
             return res.status(500).json({ success: false, message: "Failed to save consultation" });
         }
-        consultationjOB(save);
-        res.status(201).json({ success: true, message: "Consultation saved successfully", user: save });
+        const token = req.headers.authorization?.split(" ")[1]
+        consultationjOB(save, token!);
+        return res.status(201).json({ success: true, message: "Consultation saved successfully", user: save });
     }
     catch (error) {
         console.log(error);
@@ -100,9 +101,19 @@ export const getPatientConsultations = async (req: AuthenticatedRequest, res: Re
     }
     try {
         const consultations = await Patient.GetConsultation(userId);
-        res.status(200).json({ success: true, consultations });
+        return res.status(200).json({ success: true, consultations });
     } catch (error) {
         console.log(error);
-        res.status(500).json({ success: false, message: "Failed to fetch consultations" });
+        return res.status(500).json({ success: false, message: "Failed to fetch consultations" });
+    }
+}
+
+export const getAllConsultations = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const consultations = await Patient.AllConsultations();
+        return res.status(200).json({ success: true, consultations });
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({ success: false, message: "Failed to fetch consultations" });
     }
 }

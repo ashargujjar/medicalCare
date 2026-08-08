@@ -30,6 +30,8 @@ export const createDoctorAccount = async (req: Request, res: Response, next: Nex
 }
 
 import { AuthenticatedRequest } from "../middleware/verified";
+import { queryReportRAG } from "../services/rag";
+import { PreCheckReport } from "../schemas/schema";
 
 export const login = async (req: Request, res: Response, next: NextFunction) => {
     const { email, password } = req.body;
@@ -84,17 +86,38 @@ export const getDoctorTimings = async (req: AuthenticatedRequest, res: Response,
     }
     try {
         const timings = await Doctor.getTimings(doctorId);
-        res.status(200).json({ 
-            success: true, 
+        res.status(200).json({
+            success: true,
             timings: timings || {
                 days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
                 startTime: '09:00',
                 endTime: '17:00'
-            } 
+            }
         });
     } catch (error) {
         console.log(error);
         res.status(500).json({ success: false, message: "Failed to fetch timings" });
+    }
+}
+
+export const getDoctorSlots = async (req: Request, res: Response, next: NextFunction) => {
+    const doctorId = Number(req.params.doctorId);
+    if (!doctorId) {
+        return res.status(400).json({ success: false, message: "Doctor not found" });
+    }
+    try {
+        const slots = await Doctor.getTimings(doctorId);
+        res.status(200).json({
+            success: true,
+            slots: slots || {
+                days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+                startTime: '09:00',
+                endTime: '17:00'
+            }
+        });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ success: false, message: "Failed to fetch slots" });
     }
 }
 
@@ -114,4 +137,36 @@ export const updateDoctorTimings = async (req: AuthenticatedRequest, res: Respon
         console.log(error);
         res.status(500).json({ success: false, message: "Failed to update timings" });
     }
-}   
+}
+
+export const getAllDoctorsSpecializations = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const specializations = await Doctor.getAllDoctorspecializaions();
+        res.status(200).json({ success: true, specializations });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ success: false, message: "Failed to fetch specializations" });
+    }
+}
+export const chatWithAi = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    const { question, reportId, consultationId } = req.body;
+    if (!question) {
+        return res.status(400).json({ success: false, message: "Question is required" });
+    }
+    try {
+        let targetReportId = reportId;
+        if (!targetReportId && consultationId) {
+            const reportObj = await PreCheckReport.findOne({ consultationId: String(consultationId) });
+            if (reportObj) {
+                targetReportId = String(reportObj._id);
+            } else {
+                targetReportId = String(consultationId);
+            }
+        }
+        const answer = await queryReportRAG(targetReportId || "", question);
+        res.status(200).json({ success: true, answer });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ success: false, message: "Failed to fetch answer" });
+    }
+}

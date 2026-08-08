@@ -44,7 +44,7 @@ model Doctor {
    updatedAt      DateTime        @updatedAt  
    consultations  consultation[]  @relation("DoctorToConsultation")
    doctor_timings doctor_timings[]
-
+   doctor_specializations doctor_specializations[]
    @@map("Doctor")
 }
 
@@ -52,6 +52,11 @@ model consultation {
    id        Int      @id @default(autoincrement())
    patientId Int 
    doctorId  Int 
+   ConsultationId String   
+   day String 
+   time String
+     date           String
+   status String @default("booked")
    createdAt DateTime @default(now())
    patient   Patient  @relation("PatientToConsultation", fields: [patientId], references: [id])
    doctor    Doctor   @relation("DoctorToConsultation", fields: [doctorId], references: [id])
@@ -64,6 +69,12 @@ model doctor_timings {
    startTime String
    endTime   String
    createdAt DateTime @default(now())
+   doctor    Doctor   @relation(fields: [doctorId], references: [id])
+}
+model doctor_specializations{
+   id        Int      @id @default(autoincrement())
+   doctorId  Int
+   specialization String
    doctor    Doctor   @relation(fields: [doctorId], references: [id])
 }
 

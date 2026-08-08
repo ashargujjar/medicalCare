@@ -38,7 +38,7 @@ export default class Doctor implements doctorData {
         this.password = data.password;
     }
     async createDoctor() {
-        return await prisma.doctor.create({
+        const doctor = await prisma.doctor.create({
             data: {
                 name: this.name,
                 phone: this.phone,
@@ -53,6 +53,13 @@ export default class Doctor implements doctorData {
                 hospital: this.hospital,
             }
         })
+        await prisma.doctor_specializations.create({
+            data: {
+                doctorId: doctor.id,
+                specialization: this.specialization,
+            }
+        })
+        return doctor
     }
     static async getDoctor(email: string) {
         const doc = await prisma.doctor.findUnique({
@@ -71,6 +78,17 @@ export default class Doctor implements doctorData {
     }
     static async updateQualifications(id: number, qualifications: string[]) {
         const qualString = qualifications.join(", ");
+        prisma.doctor_specializations.deleteMany({
+            where: { doctorId: id }
+        })
+        qualifications.forEach(qualification => {
+            prisma.doctor_specializations.create({
+                data: {
+                    doctorId: id,
+                    specialization: qualification,
+                }
+            })
+        })
         return await prisma.doctor.update({
             where: { id: id },
             data: { qualification: qualString }
@@ -105,4 +123,9 @@ export default class Doctor implements doctorData {
             });
         }
     }
+    static async getAllDoctorspecializaions() {
+        return await prisma.doctor_specializations.findMany();
+    }
+
+
 }

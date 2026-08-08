@@ -67,6 +67,10 @@ export default class Patient implements patienData {
         const consultation = await Consultation.findById({ _id: consultationId });
         return consultation;
     }
+    static async AllConsultations() {
+        const consultation = await Consultation.find();
+        return consultation;
+    }
 
 
 
