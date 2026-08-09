@@ -3,3 +3,5 @@ uvicorn
 crewai
 crewai_tools
 mcp>=1.28,<2
+chromadb
+openai

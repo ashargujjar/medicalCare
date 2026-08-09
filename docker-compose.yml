@@ -25,6 +25,7 @@ services:
     depends_on:
       - mongodb
       - postgres
+      - chromaDb
     env_file:
       - ./.env
   mcp-server:
@@ -57,6 +58,7 @@ services:
       - mongodb
       - redis
       - postgres
+      - chromaDb
     env_file:
       - ./.env
 
@@ -66,13 +68,6 @@ services:
       - "10001:8000"
     volumes:
       - chroma_data:/app/chroma_data
-    depends_on:
-      - ai
-      - mongodb
-      - redis
-      - postgres
-    env_file:
-      - ./.env
 
   mongodb:
     image: mongo:latest

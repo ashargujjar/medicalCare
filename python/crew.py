@@ -128,9 +128,9 @@ medicareCrew = Crew(
 
 CURRENT_AUTH_TOKEN = None
 
-def run_medicare_analysis(patient_data: dict,token:str) -> str:
+async def run_medicare_analysis(patient_data: dict,token:str) -> str:
     """Executes the CrewAI workflow with the provided patient data."""
     global CURRENT_AUTH_TOKEN
     CURRENT_AUTH_TOKEN = token
-    result = medicareCrew.kickoff(inputs={"patientData": patient_data})
+    result = await medicareCrew.kickoff_async(inputs={"patientData": patient_data})
     return result.raw
