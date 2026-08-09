@@ -218,11 +218,145 @@ const DoctorDashboard = ({ navigate }) => {
     }
   };
 
+  const [loadingPatients, setLoadingPatients] = useState(false);
+
+  const fetchPatientConsultations = async () => {
+    try {
+      setLoadingPatients(true);
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+      const response = await fetch(`${apiUrl}/patient/all-consultations`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok && data.success && Array.isArray(data.consultations) && data.consultations.length > 0) {
+        const fetchedPatients = await Promise.all(data.consultations.map(async (c, index) => {
+          const consultationId = c._id || c.ConsultationId;
+          
+          let aiReportText = '';
+          try {
+            const reportRes = await fetch(`${apiUrl}/consultation/getReport?ConsultationId=${consultationId}`, {
+              headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const reportData = await reportRes.json();
+            if (reportRes.ok && reportData.success && reportData.report) {
+              aiReportText = reportData.report.report || (typeof reportData.report === 'string' ? reportData.report : '');
+            }
+          } catch (e) {
+            console.error('Error fetching report for consultation:', consultationId, e);
+          }
+
+          return {
+            id: c._id || `backend-${index}`,
+            ConsultationId: consultationId,
+            name: c.name || `Patient #${c.userId}`,
+            age: c.age || 'N/A',
+            gender: c.gender || 'Not Specified',
+            bloodGroup: c.bloodGroup || 'N/A',
+            height: c.height || "N/A",
+            weight: c.weight || 'N/A',
+            phone: c.phone || 'N/A',
+            email: c.email || 'N/A',
+            emergencyContact: c.emergencyContact || 'N/A',
+            symptoms: {
+              chiefComplaint: c.chiefComplaint || 'Consultation Intake',
+              description: c.description || 'No description provided.',
+              duration: c.duration || 'N/A',
+              severity: `${c.painLevel || 5} / 10`,
+              fever: c.fever || 'No',
+              difficultyBreathing: c.difficultyBreathing || 'No'
+            },
+            medicalHistory: c.preExistingConditions || {
+              diabetes: false,
+              hypertension: false,
+              asthma: false,
+              heartDisease: false,
+              surgeries: 'None',
+              otherConditions: 'None'
+            },
+            allergies: c.allergies || {
+              medicine: 'None',
+              food: 'None',
+              environmental: 'None'
+            },
+            medications: Array.isArray(c.currentMedications) ? c.currentMedications : [],
+            aiSummary: {
+              summary: c.chiefComplaint ? `Patient presenting with: ${c.chiefComplaint}. Duration: ${c.duration}` : 'Patient consultation summary',
+              suggestedSpecialty: 'General Practice',
+              keyFindings: c.additionalNotes || 'Pre-check intake completed.',
+              fullReport: aiReportText,
+              recommendedQuestions: [
+                'How long have you experienced these symptoms?',
+                'Are you currently taking any unlisted medications?'
+              ]
+            },
+            reports: (c.uploadedReports || []).map(r => ({
+              name: r.fileName || 'Uploaded Report',
+              size: 'PDF / Image',
+              type: 'Patient Upload',
+              fileUrl: r.fileUrl,
+              aiNotes: 'Uploaded by patient during intake'
+            })),
+            timeline: [
+              {
+                date: c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'Recent',
+                type: 'Patient Intake',
+                doctor: 'AI Pre-Check Receptionist',
+                diagnosis: c.chiefComplaint || 'Initial Visit',
+                prescription: 'Pending Doctor Evaluation'
+              }
+            ]
+          };
+        }));
+
+        setPatients(fetchedPatients);
+        if (fetchedPatients.length > 0) {
+          setSelectedPatientId(fetchedPatients[0].id);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching patient consultations:', err);
+    } finally {
+      setLoadingPatients(false);
+    }
+  };
+
   useEffect(() => {
     fetchQualifications();
     fetchTimings();
+    fetchPatientConsultations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Fetch / refresh PreCheckReport when selected patient changes
+  useEffect(() => {
+    if (!selectedPatientId) return;
+    const currentPat = patients.find(p => p.id === selectedPatientId);
+    if (!currentPat) return;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+    const consultationId = currentPat.ConsultationId || currentPat.id;
+
+    fetch(`${apiUrl}/consultation/getReport?ConsultationId=${consultationId}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.report && data.report.report) {
+          const reportContent = data.report.report;
+          setPatients(prev => prev.map(p => p.id === selectedPatientId ? {
+            ...p,
+            aiSummary: {
+              ...p.aiSummary,
+              fullReport: reportContent
+            }
+          } : p));
+        }
+      })
+      .catch(err => console.error('Error fetching report for selected patient:', err));
+  }, [selectedPatientId]);
 
   const handleAddQualification = () => {
     if (newQual.trim()) {
@@ -269,44 +403,49 @@ const DoctorDashboard = ({ navigate }) => {
     }
   ];
 
-  const handleSendPatientChatMessage = (e) => {
+  const handleSendPatientChatMessage = async (e) => {
     e.preventDefault();
     if (!selectedPatient || !patientChatInput.trim()) return;
 
+    const queryText = patientChatInput.trim();
     const userMessage = {
       id: Date.now().toString(),
       sender: 'user',
-      text: patientChatInput
+      text: queryText
     };
 
     const newChatHistory = [...currentChatHistory, userMessage];
-    setPatientChatMessages({
-      ...patientChatMessages,
+    setPatientChatMessages(prev => ({
+      ...prev,
       [selectedPatient.id]: newChatHistory
-    });
+    }));
     setPatientChatInput('');
     setPatientChatTyping(true);
 
-    setTimeout(() => {
-      let aiText = `I have analyzed ${selectedPatient.name}'s records. `;
-      const query = patientChatInput.toLowerCase();
+    try {
+      const token = localStorage.getItem('token');
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+      const consultationId = selectedPatient.ConsultationId || selectedPatient.id;
 
-      if (query.includes('allergy') || query.includes('allergies') || query.includes('allergic')) {
-        const allergyInfo = selectedPatient.allergies;
-        aiText += `${selectedPatient.name} is allergic to: Medicine: ${allergyInfo.medicine || 'None'}, Food: ${allergyInfo.food || 'None'}, Environmental: ${allergyInfo.environmental || 'None'}.`;
-      } else if (query.includes('medication') || query.includes('meds') || query.includes('medicine') || query.includes('drug')) {
-        const medsList = selectedPatient.medications.map(m => `${m.name} (${m.dosage} ${m.frequency})`).join(', ');
-        aiText += `${selectedPatient.name} is currently taking: ${medsList || 'No active medications registered'}.`;
-      } else if (query.includes('history') || query.includes('disease') || query.includes('diabetes') || query.includes('hypertension')) {
-        const hist = selectedPatient.medicalHistory;
-        aiText += `Medical history highlights: Diabetes: ${hist.diabetes ? 'Yes' : 'No'}, Hypertension: ${hist.hypertension ? 'Yes' : 'No'}, Heart Disease: ${hist.heartDisease ? 'Yes' : 'No'}, Asthma: ${hist.asthma ? 'Yes' : 'No'}. Surgeries: ${hist.surgeries || 'None'}.`;
-      } else if (query.includes('symptom') || query.includes('complaint') || query.includes('pain') || query.includes('duration')) {
-        aiText += `Intake complaint: ${selectedPatient.symptoms.chiefComplaint} (Severity: ${selectedPatient.symptoms.severity}, Duration: ${selectedPatient.symptoms.duration}). Full description: "${selectedPatient.symptoms.description}"`;
-      } else if (query.includes('report') || query.includes('mri') || query.includes('file')) {
-        const reportsList = selectedPatient.reports.map(r => `${r.name} (AI Notes: ${r.aiNotes})`).join('; ');
-        aiText += `Uploaded reports: ${reportsList || 'No files uploaded'}.`;
+      const response = await fetch(`${apiUrl}/doctor/chatWithAi`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          question: queryText,
+          consultationId: consultationId,
+          reportId: selectedPatient.reportId || consultationId
+        })
+      });
+
+      const data = await response.json();
+      let aiText = '';
+      if (response.ok && data.success && data.answer) {
+        aiText = data.answer;
       } else {
-        aiText += `Based on the active clinical summary, ${selectedPatient.name} (Age: ${selectedPatient.age}) presented with ${selectedPatient.symptoms.chiefComplaint}. The AI triage notes highlight: "${selectedPatient.aiSummary.keyFindings}". Let me know if you need specific details about medications, allergies, or past timeline.`;
+        aiText = data.message || 'Unable to retrieve answer from AI doctor assistant.';
       }
 
       setPatientChatMessages(prev => ({
@@ -317,9 +456,50 @@ const DoctorDashboard = ({ navigate }) => {
           text: aiText
         }]
       }));
+    } catch (err) {
+      console.error('Error calling doctor chatWithAi API:', err);
+      setPatientChatMessages(prev => ({
+        ...prev,
+        [selectedPatient.id]: [...newChatHistory, {
+          id: (Date.now() + 1).toString(),
+          sender: 'ai',
+          text: 'An error occurred while connecting to the AI assistant.'
+        }]
+      }));
+    } finally {
       setPatientChatTyping(false);
-    }, 1200);
+    }
   };
+
+  // Fetch existing Prescription & Clinical Notes when selected patient changes
+  useEffect(() => {
+    if (!selectedPatientId) return;
+    const currentPat = patients.find(p => p.id === selectedPatientId);
+    if (!currentPat) return;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+    const consultationId = currentPat.ConsultationId || currentPat.id;
+
+    fetch(`${apiUrl}/consultation/prescription?consultationId=${consultationId}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.prescription) {
+          setClinicalNotes(data.prescription.consultationNotes || '');
+          setDiagnosisInput(data.prescription.diagnosis || '');
+          setInvestigationsInput(Array.isArray(data.prescription.testRequired) ? data.prescription.testRequired.join(', ') : '');
+          setPrescribedMeds(Array.isArray(data.prescription.prescription) ? data.prescription.prescription : []);
+        } else {
+          setClinicalNotes('');
+          setDiagnosisInput('');
+          setInvestigationsInput('');
+          setPrescribedMeds([]);
+        }
+      })
+      .catch(err => console.error('Error fetching prescription for selected patient:', err));
+  }, [selectedPatientId]);
 
   const handleAddMedToPrescription = () => {
     if (prescriptionForm.name.trim()) {
@@ -332,8 +512,8 @@ const DoctorDashboard = ({ navigate }) => {
     setPrescribedMeds(prescribedMeds.filter((_, i) => i !== idx));
   };
 
-  // Submit Prescription (Immediate update on patient portal simulated)
-  const handleSubmitPrescription = (e) => {
+  // Submit Prescription to Backend Database
+  const handleSubmitPrescription = async (e) => {
     e.preventDefault();
     if (!selectedPatient) return;
     if (prescribedMeds.length === 0 && !clinicalNotes && !diagnosisInput) {
@@ -342,34 +522,57 @@ const DoctorDashboard = ({ navigate }) => {
     }
 
     setPrescriptionUploaded(true);
-    setTimeout(() => {
-      // Simulate adding to patient timeline
-      const updatedPatients = patients.map(p => {
-        if (p.id === selectedPatient.id) {
-          const newVisit = {
-            date: 'Today',
-            type: 'Consultation',
-            doctor: 'Dr. Sarah Chen',
-            diagnosis: diagnosisInput || 'General Assessment',
-            prescription: prescribedMeds.map(m => `${m.name} (${m.dosage} - ${m.frequency})`).join(', ') || 'See Notes'
-          };
-          return {
-            ...p,
-            timeline: [newVisit, ...p.timeline]
-          };
-        }
-        return p;
+
+    try {
+      const token = localStorage.getItem('token');
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+      const consultationId = selectedPatient.ConsultationId || selectedPatient.id;
+
+      const response = await fetch(`${apiUrl}/consultation/prescription`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          consultationId: String(consultationId),
+          consultationNotes: clinicalNotes,
+          diagnosis: diagnosisInput,
+          testRequired: investigationsInput ? investigationsInput.split(',').map(s => s.trim()).filter(Boolean) : [],
+          prescription: prescribedMeds
+        })
       });
 
-      setPatients(updatedPatients);
+      const data = await response.json();
+      if (response.ok && data.success) {
+        const updatedPatients = patients.map(p => {
+          if (p.id === selectedPatient.id) {
+            const newVisit = {
+              date: 'Today',
+              type: 'Consultation',
+              doctor: 'Dr. Sarah Chen',
+              diagnosis: diagnosisInput || 'General Assessment',
+              prescription: prescribedMeds.map(m => `${m.name} (${m.dosage} - ${m.frequency})`).join(', ') || 'See Notes'
+            };
+            return {
+              ...p,
+              timeline: [newVisit, ...p.timeline]
+            };
+          }
+          return p;
+        });
+
+        setPatients(updatedPatients);
+        alert(`Prescription & notes successfully saved to database for ${selectedPatient.name}!`);
+      } else {
+        alert(data.message || 'Failed to save prescription to backend.');
+      }
+    } catch (err) {
+      console.error('Error saving prescription:', err);
+      alert('Network error while saving prescription.');
+    } finally {
       setPrescriptionUploaded(false);
-      alert(`Prescription successfully generated and uploaded! It is now immediately available in ${selectedPatient.name}'s Patient Portal.`);
-      // Reset inputs
-      setClinicalNotes('');
-      setDiagnosisInput('');
-      setInvestigationsInput('');
-      setPrescribedMeds([]);
-    }, 1500);
+    }
   };
 
   return (
@@ -607,32 +810,17 @@ const DoctorDashboard = ({ navigate }) => {
                             borderRadius: '4px',
                             overflowY: 'auto'
                           }}>
-                            {/* Uses the generated report text. Fallback mock layout if database is not connected */}
-                            <ReactMarkdown>
-                              {selectedPatient.aiSummary.fullReport || 
-`PATIENT CLINICAL SUMMARY & ADVICE REPORT
-
-Patient Name: ${selectedPatient.name}
-Age: ${selectedPatient.age} | Gender: ${selectedPatient.gender}
-Date of Analysis: July 26, 2026
-
-PRIMARY REPORT SUMMARY:
-${selectedPatient.aiSummary.summary}
-
-KEY DIAGNOSTIC FINDINGS:
-${selectedPatient.aiSummary.keyFindings}
-
-CLINICAL RECOMMENDATIONS & PROTOCOLS:
-1. Referral: Recommended consult with ${selectedPatient.aiSummary.suggestedSpecialty}.
-2. Immediate actions: Investigate chief complaint of "${selectedPatient.symptoms.chiefComplaint}" with a physical examination. Check active medications list: ${selectedPatient.medications.map(m => m.name).join(', ') || 'None'}.
-3. Address pre-existing conditions: Hypertension (${selectedPatient.medicalHistory.hypertension ? 'Yes' : 'No'}), Asthma (${selectedPatient.medicalHistory.asthma ? 'Yes' : 'No'}), Heart Disease (${selectedPatient.medicalHistory.heartDisease ? 'Yes' : 'No'}).
-
-SUGGESTED DISCOVERY QUESTIONS FOR DOCTOR:
-${selectedPatient.aiSummary.recommendedQuestions.map((q, idx) => `${idx + 1}. ${q}`).join('\n')}
-
----
-[End of AI Junior & Senior Clinical Evaluation]`}
-                            </ReactMarkdown>
+                            {selectedPatient?.aiSummary?.fullReport ? (
+                              <ReactMarkdown>{selectedPatient.aiSummary.fullReport}</ReactMarkdown>
+                            ) : (
+                              <div style={{ textAlign: 'center', padding: 'var(--space-8)', color: 'var(--color-text-secondary)' }}>
+                                <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📋</div>
+                                <h4 style={{ fontSize: '1.2rem', marginBottom: '8px', color: 'var(--color-text-primary)' }}>Report not available</h4>
+                                <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', maxWidth: '400px', margin: '0 auto' }}>
+                                  No pre-check report has been generated in the database for Consultation ID: <strong>{selectedPatient?.ConsultationId || selectedPatient?.id}</strong>.
+                                </p>
+                              </div>
+                            )}
                           </div>
                         </div>
                       )}

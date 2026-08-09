@@ -1,0 +1,5 @@
+mcp>=1.28,<2
+psycopg2-binary>=2.9.9
+pymongo>=4.6.0
+PyJWT
+requests

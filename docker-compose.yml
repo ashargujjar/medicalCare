@@ -27,6 +27,21 @@ services:
       - postgres
     env_file:
       - ./.env
+  mcp-server:
+    build:
+      context: ./MCP
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./MCP:/app
+    depends_on:
+      - backend
+      - mongodb
+      - redis
+      - postgres
+    env_file:
+      - ./.env
 
   ai:
     build:
@@ -42,7 +57,20 @@ services:
       - mongodb
       - redis
       - postgres
-      - frontend
+    env_file:
+      - ./.env
+
+  chromaDb:
+    image: chromadb/chroma:latest
+    ports:
+      - "10001:8000"
+    volumes:
+      - chroma_data:/app/chroma_data
+    depends_on:
+      - ai
+      - mongodb
+      - redis
+      - postgres
     env_file:
       - ./.env
 
@@ -80,3 +108,4 @@ volumes:
   mongo_data:
   postgres_data:
   redis_data:
+  chroma_data:
