@@ -50,8 +50,6 @@ def get_booked_slots(doctorId:int) -> str:
 def save_report(ConsultationId:str,report:str) -> str:
     """Useful to save report."""
     return asyncio.run(call_mcp_tool("save_report",{"ConsultationId":ConsultationId,"report":report}))
-    
-os.environ["OPENAI_API_KEY"] = "NA"
 
 deepSeekLLm = LLM(
     model="deepseek/deepseek-chat",

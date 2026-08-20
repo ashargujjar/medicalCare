@@ -155,11 +155,11 @@ export const chatWithAi = async (req: AuthenticatedRequest, res: Response, next:
     }
     try {
         let targetReportId = reportId;
-        if (!targetReportId && consultationId) {
+        if (consultationId) {
             const reportObj = await PreCheckReport.findOne({ consultationId: String(consultationId) });
             if (reportObj) {
                 targetReportId = String(reportObj._id);
-            } else {
+            } else if (!targetReportId) {
                 targetReportId = String(consultationId);
             }
         }

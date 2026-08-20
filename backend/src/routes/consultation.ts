@@ -1,5 +1,18 @@
 import { Router } from "express";
-import { book_consultation, getAllConsultations, getBookedSlots, getConsultation, getReport, saveReport, savePrescription, getPrescription, deletePrescription } from "../controllers/consultation";
+import {
+  book_consultation,
+  getAllConsultations,
+  getBookedSlots,
+  getConsultation,
+  getReport,
+  saveReport,
+  savePrescription,
+  getPrescription,
+  deletePrescription,
+  getUserConsultationHistory,
+  getActiveConsultationCount,
+  getUpcomingVisits,
+} from "../controllers/consultation";
 import { verifiedToken } from "../middleware/verified";
 const router = Router();
 
@@ -9,6 +22,9 @@ router.get("/getAll", verifiedToken, getAllConsultations);
 router.get("/bookedSlots/:doctorId", verifiedToken, getBookedSlots);
 router.post("/saveReport", verifiedToken, saveReport);
 router.get("/getReport", verifiedToken, getReport);
+router.get("/history/consultation", verifiedToken, getUserConsultationHistory);
+router.get("/active-count", verifiedToken, getActiveConsultationCount);
+router.get("/upcoming", verifiedToken, getUpcomingVisits);
 
 // Prescription & Clinical Notes CRUD Routes
 router.post("/prescription", verifiedToken, savePrescription);

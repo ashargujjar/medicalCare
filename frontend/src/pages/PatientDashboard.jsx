@@ -61,6 +61,87 @@ const PatientDashboard = ({ navigate }) => {
   const [fetchedConsultations, setFetchedConsultations] = useState([]);
   const [loadingReports, setLoadingReports] = useState(false);
 
+  // Fetched consultation booking history from backend
+  const [consultationHistory, setConsultationHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  // Active consultation count from backend
+  const [activeConsultationCount, setActiveConsultationCount] = useState(0);
+
+  // Upcoming visits from backend
+  const [upcomingVisits, setUpcomingVisits] = useState([]);
+  const [loadingUpcoming, setLoadingUpcoming] = useState(false);
+
+  const fetchUpcomingVisits = async () => {
+    setLoadingUpcoming(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+      const response = await fetch(`${apiUrl}/consultation/upcoming`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      if (response.ok && data.response === 'success' && Array.isArray(data.data)) {
+        setUpcomingVisits(data.data);
+      } else {
+        setUpcomingVisits([]);
+      }
+    } catch (err) {
+      console.error('Failed to fetch upcoming visits:', err);
+    } finally {
+      setLoadingUpcoming(false);
+    }
+  };
+
+  const fetchActiveConsultationCount = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+      const response = await fetch(`${apiUrl}/consultation/active-count`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      if (response.ok && data.response === 'success') {
+        setActiveConsultationCount(Number(data.data) || 0);
+      }
+    } catch (err) {
+      console.error('Failed to fetch active consultation count:', err);
+    }
+  };
+
+  const fetchConsultationHistory = async () => {
+    setLoadingHistory(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+      const response = await fetch(`${apiUrl}/consultation/history/consultation`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      if (response.ok && data.response === 'success' && Array.isArray(data.data)) {
+        setConsultationHistory(data.data);
+      } else {
+        setConsultationHistory([]);
+      }
+    } catch (err) {
+      console.error('Failed to fetch consultation history:', err);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
   const fetchReports = async () => {
     setLoadingReports(true);
     try {
@@ -86,11 +167,17 @@ const PatientDashboard = ({ navigate }) => {
 
   useEffect(() => {
     fetchReports();
+    fetchConsultationHistory();
+    fetchActiveConsultationCount();
+    fetchUpcomingVisits();
   }, []);
 
   useEffect(() => {
     if (activeTab === 'reports' || activeTab === 'overview') {
       fetchReports();
+      fetchConsultationHistory();
+      fetchActiveConsultationCount();
+      fetchUpcomingVisits();
     }
   }, [activeTab]);
 
@@ -300,17 +387,31 @@ const PatientDashboard = ({ navigate }) => {
                   <div className="card-badge bg-primary">📅</div>
                   <h3>Upcoming Visits</h3>
                   <div className="divider"></div>
-                  <div className="visit-item">
-                    <p className="visit-time">Today, 2:30 PM</p>
-                    <p className="doctor-name">Dr. Sarah Chen</p>
-                    <span className="badge badge-accent">Cardiology</span>
-                  </div>
+                  {loadingUpcoming ? (
+                    <div style={{ padding: 'var(--space-3)', color: 'var(--color-text-secondary)', textAlign: 'center' }}>
+                      Loading…
+                    </div>
+                  ) : upcomingVisits.length === 0 ? (
+                    <div style={{ padding: 'var(--space-3)', color: 'var(--color-text-secondary)', textAlign: 'center' }}>
+                      No upcoming visits scheduled.
+                    </div>
+                  ) : (
+                    upcomingVisits.map((visit, idx) => (
+                      <div key={visit.id || visit.ConsultationId || idx} className="visit-item">
+                        <p className="visit-time">{visit.day}, {visit.time}</p>
+                        <p className="doctor-name">{visit.doctor?.name ? `Dr. ${visit.doctor.name}` : 'Doctor'}</p>
+                        {visit.doctor?.specialization && (
+                          <span className="badge badge-accent">{visit.doctor.specialization}</span>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
 
                 <div className="glass-card stat-card">
                   <div className="card-badge bg-secondary">📑</div>
                   <h3>Active Consultations</h3>
-                  <p className="large-stat">1</p>
+                  <p className="large-stat">{activeConsultationCount}</p>
                   <p className="stat-sub">AI is currently processing your intake form.</p>
                 </div>
 
@@ -371,20 +472,25 @@ const PatientDashboard = ({ navigate }) => {
                   <h3>Previous Visits</h3>
                   <div className="divider"></div>
                   <div className="list-items">
-                    <div className="list-item">
-                      <div className="item-meta">
-                        <span className="item-title">Dr. Rajan Patel</span>
-                        <span className="item-sub">Neurology · 12 June 2026</span>
+                    {loadingHistory ? (
+                      <div style={{ padding: 'var(--space-4)', color: 'var(--color-text-secondary)', textAlign: 'center' }}>
+                        Loading history…
                       </div>
-                      <span className="badge badge-secondary">Completed</span>
-                    </div>
-                    <div className="list-item">
-                      <div className="item-meta">
-                        <span className="item-title">Dr. Lisa Johnson</span>
-                        <span className="item-sub">Pediatrics · 01 May 2026</span>
+                    ) : consultationHistory.length === 0 ? (
+                      <div style={{ padding: 'var(--space-4)', color: 'var(--color-text-secondary)', textAlign: 'center' }}>
+                        No previous visits found.
                       </div>
-                      <span className="badge badge-secondary">Completed</span>
-                    </div>
+                    ) : (
+                      consultationHistory.map((c, idx) => (
+                        <div key={c.id || c.ConsultationId || idx} className="list-item">
+                          <div className="item-meta">
+                            <span className="item-title">{c.ConsultationId || 'Consultation'}</span>
+                            <span className="item-sub">{c.day} · {c.date} {c.time ? `· ${c.time}` : ''}</span>
+                          </div>
+                          <span className="badge badge-secondary" style={{ textTransform: 'capitalize' }}>{c.status || 'booked'}</span>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
