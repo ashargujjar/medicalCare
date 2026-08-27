@@ -27,9 +27,9 @@ def get_medical_history() -> str:
     return asyncio.run(call_mcp_tool("get_medical_history",{}))
 
 @tool("Book appointment")
-def book_consultation(ConsultationId:str,doctorId:int,day:str,time:str,date:str) -> str:
+def book_consultation(doctorId:int,day:str,time:str,date:str) -> str:
     """Useful to book appointment."""
-    return asyncio.run(call_mcp_tool("book_consultation",{"ConsultationId":ConsultationId,"doctorId":doctorId,"day":day,"time":time,"date":date}))
+    return asyncio.run(call_mcp_tool("book_consultation",{"ConsultationId":CURRENT_CONSULTATION_ID,"doctorId":doctorId,"day":day,"time":time,"date":date}))
 
 @tool("Get All specializations")
 def get_all_specializations() -> str:
@@ -47,9 +47,9 @@ def get_booked_slots(doctorId:int) -> str:
     return asyncio.run(call_mcp_tool("get_booked_slots",{"doctorId":doctorId}))  
     
 @tool("save report")
-def save_report(ConsultationId:str,report:str) -> str:
+def save_report(report:str) -> str:
     """Useful to save report."""
-    return asyncio.run(call_mcp_tool("save_report",{"ConsultationId":ConsultationId,"report":report}))
+    return asyncio.run(call_mcp_tool("save_report",{"ConsultationId":CURRENT_CONSULTATION_ID,"report":report}))
 
 deepSeekLLm = LLM(
     model="deepseek/deepseek-chat",
@@ -125,10 +125,12 @@ medicareCrew = Crew(
 )
 
 CURRENT_AUTH_TOKEN = None
+CURRENT_CONSULTATION_ID = None
 
 async def run_medicare_analysis(patient_data: dict,token:str) -> str:
     """Executes the CrewAI workflow with the provided patient data."""
-    global CURRENT_AUTH_TOKEN
+    global CURRENT_AUTH_TOKEN, CURRENT_CONSULTATION_ID
     CURRENT_AUTH_TOKEN = token
+    CURRENT_CONSULTATION_ID = str(patient_data.get("_id") or patient_data.get("id") or "")
     result = await medicareCrew.kickoff_async(inputs={"patientData": patient_data})
     return result.raw

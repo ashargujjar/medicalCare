@@ -12,7 +12,8 @@ export const addReportRagJob = async (consultationId: string, reportText: string
 };
 
 export const addConsultationJob = async (data: IConsultation, token: string) => {
-  const job = await consultationQueue.add("addConsultation", { ...data, token: token }, {
+  const plainData = typeof (data as any).toObject === "function" ? (data as any).toObject() : data;
+  const job = await consultationQueue.add("addConsultation", { ...plainData, token: token }, {
     attempts: 1,
     removeOnComplete: true, // Remove the job from the queue after completion
     removeOnFail: false, // Keep the job in the queue after failure for debugging (optional)
